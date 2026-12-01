@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lumina" />
+  <title>Lumina ✨ — Leitor de Estudos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #fff6f8 0%, #f8f2ff 50%, #fff9f5 100%);
+      --card-bg: rgba(255, 255, 255, 0.86);
+      --card-border: rgba(232, 180, 198, 0.5);
+      --text-primary: #3b2838;
+      --text-secondary: #7c6278;
+      --accent: #d96b96;
+      --accent-hover: #c2527e;
+      --accent-soft: rgba(217, 107, 150, 0.14);
+      --lavender: #9b7ede;
+      --highlight-bg: linear-gradient(90deg, rgba(255, 214, 229, 0.9), rgba(235, 222, 255, 0.9));
+      --highlight-border: #d96b96;
+      --shadow: 0 12px 36px rgba(164, 105, 138, 0.12);
+      --font-reader: 'Lora', Georgia, serif;
+      --font-size: 18px;
+    }
+
+    body.dark-mode {
+      --bg-gradient: linear-gradient(135deg, #17111c 0%, #221629 50%, #191321 100%);
+      --card-bg: rgba(34, 24, 41, 0.88);
+      --card-border: rgba(217, 107, 150, 0.28);
+      --text-primary: #f6eaf2;
+      --text-secondary: #bfa7ba;
+      --accent: #f08cb4;
+      --accent-hover: #ff9ec5;
+      --accent-soft: rgba(240, 140, 180, 0.16);
+      --lavender: #b89ef5;
+      --highlight-bg: linear-gradient(90deg, rgba(217, 107, 150, 0.32), rgba(155, 126, 222, 0.32));
+      --highlight-border: #f08cb4;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      min-height: 100vh;
+      transition: background 0.4s ease, color 0.4s ease;
+      overflow-x: hidden;
+      position: relative;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .sparkles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .sparkle {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(240, 140, 180, 0.4) 0%, transparent 70%);
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(105vh) scale(0.8); opacity: 0; }
+      20% { opacity: 0.7; }
+      80% { opacity: 0.7; }
+      100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 150px;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 14px 22px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--lavender));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 20px;
+      box-shadow: 0 6px 16px rgba(217, 107, 150, 0.35);
+    }
+
+    .brand h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--card-border);
+      padding: 9px 14px;
+      min-height: 38px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    .btn-pill:hover, .btn-pill.active-toggle {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .quote-banner {
+      text-align: center;
+      padding: 10px 18px;
+      margin-bottom: 18px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .upload-zone {
+      max-width: 780px;
+      margin: 30px auto;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px dashed var(--accent);
+      border-radius: 28px;
+      padding: 54px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      transform: translateY(-2px);
+      background: var(--accent-soft);
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    .upload-zone h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.55rem;
+      margin-bottom: 8px;
+    }
+
+    .upload-zone p {
+      color: var(--text-secondary);
+      max-width: 460px;
+      margin: 0 auto 22px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--lavender));
+      color: #fff;
+      border: none;
+      padding: 13px 28px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(217, 107, 150, 0.35);
+      transition: transform 0.2s ease;
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    .reader-wrapper {
+      display: none;
+    }
+
+    .reader-wrapper.active {
+      display: block;
+    }
+
+    .doc-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      padding: 12px 18px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .doc-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .doc-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      max-width: 300px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-meta {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-nav button {
+      background: var(--accent-soft);
+      border: 1px solid var(--card-border);
+      color: var(--text-primary);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1.1rem;
+      transition: all 0.2s;
+      touch-action: manipulation;
+    }
+
+    .page-nav button:hover:not(:disabled) {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .page-nav button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .split-layout.single-view {
+      grid-template-columns: 1fr;
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    .split-layout.single-view .pdf-pane {
+      display: none;
+    }
+
+    @media (max-width: 820px) {
+      .split-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pane-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pane-header {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    body.dark-mode .pane-header {
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zoom-btn {
+      background: var(--accent-soft);
+      border: 1px solid var(--card-border);
+      color: var(--text-primary);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .pdf-canvas-container {
+      padding: 16px;
+      overflow: auto;
+      max-height: 68vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background: rgba(128, 128, 128, 0.06);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #pdfCanvas {
+      border-radius: 10px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.14);
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .reader-scroll-area {
+      padding: 26px 28px;
+      max-height: 68vh;
+      overflow-y: auto;
+      line-height: 1.85;
+      font-family: var(--font-reader);
+      font-size: var(--font-size);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sentence {
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 8px;
+      transition: background 0.2s ease;
+      display: inline;
+    }
+
+    .sentence:hover {
+      background: var(--accent-soft);
+    }
+
+    .sentence.active {
+      background: var(--highlight-bg);
+      border-bottom: 2px solid var(--highlight-border);
+      font-weight: 500;
+    }
+
+    /* Player Fixo Inferior */
+    .player-bar {
+      position: fixed;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 1080px;
+      background: var(--card-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 12px 20px;
+      box-shadow: 0 16px 44px rgba(120, 65, 100, 0.24);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-bar.active {
+      display: flex;
+    }
+
+    .player-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--card-border);
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      touch-action: manipulation;
+    }
+
+    .btn-play {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--lavender));
+      color: #fff;
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(217, 107, 150, 0.4);
+      touch-action: manipulation;
+    }
+
+    .equalizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 22px;
+      padding: 0 6px;
+    }
+
+    .equalizer span {
+      width: 3.5px;
+      height: 6px;
+      background: linear-gradient(to top, var(--accent), var(--lavender));
+      border-radius: 4px;
+    }
+
+    .equalizer.playing span {
+      animation: bounceBar 0.8s ease-in-out infinite alternate;
+    }
+
+    .equalizer.playing span:nth-child(2) { animation-delay: 0.15s; }
+    .equalizer.playing span:nth-child(3) { animation-delay: 0.3s; }
+    .equalizer.playing span:nth-child(4) { animation-delay: 0.1s; }
+    .equalizer.playing span:nth-child(5) { animation-delay: 0.25s; }
+
+    @keyframes bounceBar {
+      0% { height: 5px; }
+      100% { height: 22px; }
+    }
+
+    .voice-settings {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .select-styled {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--card-border);
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      max-width: 215px;
+      outline: none;
+    }
+
+    .slider-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: var(--accent-soft);
+      padding: 6px 10px;
+      border-radius: 12px;
+    }
+
+    .slider-box input {
+      width: 64px;
+      accent-color: var(--accent);
+    }
+
+    .auto-advance-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn-voice-help {
+      background: var(--accent-soft);
+      border: 1px solid var(--card-border);
+      color: var(--accent);
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Modais */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 15, 28, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 30px;
+      padding: 32px 26px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .breathe-circle {
+      width: 136px;
+      height: 136px;
+      margin: 24px auto;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent) 0%, var(--lavender) 100%);
+      opacity: 0.88;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 600;
+      font-size: 1rem;
+      box-shadow: 0 0 36px rgba(217, 107, 150, 0.5);
+      animation: breatheAnim 8s ease-in-out infinite;
+    }
+
+    @keyframes breatheAnim {
+      0%, 100% { transform: scale(0.82); }
+      50% { transform: scale(1.18); }
+    }
+
+    .steps-list {
+      text-align: left;
+      margin: 16px 0 22px;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: var(--text-primary);
+    }
+
+    .steps-list li {
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sparkles" id="sparkles"></div>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">✨</div>
+        <div>
+          <h1>Lumina</h1>
+          <p>Feito com carinho para seus estudos</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn-pill" id="btnBreathe">🌸 Respirar</button>
+        <button class="btn-pill" id="btnFontDecrease">A-</button>
+        <button class="btn-pill" id="btnFontIncrease">A+</button>
+        <button class="btn-pill" id="btnFontToggle">Aa</button>
+        <button class="btn-pill" id="btnTheme">🌙 Noite</button>
+      </div>
+    </header>
+
+    <div class="quote-banner" id="quoteBanner">
+      "Um passo de cada vez, uma página de cada vez. Você está indo muito bem! ✨"
+    </div>
+
+    <!-- Upload -->
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">📖🌷</div>
+      <h2>Escolha seu PDF para começar</h2>
+      <p>Toque abaixo para selecionar um arquivo nos seus Arquivos ou iCloud do iPad. Tudo funciona offline no navegador.</p>
+      <button class="btn-primary" id="btnSelectFile">Selecionar arquivo PDF</button>
+      <input type="file" id="fileInput" accept=".pdf,application/pdf" hidden />
+    </div>
+
+    <!-- Área de Leitura -->
+    <div class="reader-wrapper" id="readerWrapper">
+      <div class="doc-toolbar">
+        <div class="doc-info">
+          <div class="doc-title" id="docTitle">Documento.pdf</div>
+          <div class="doc-meta" id="docMeta">0 palavras • ~0 min de leitura</div>
+        </div>
+
+        <div class="toolbar-right">
+          <button class="btn-pill active-toggle" id="btnTogglePdfPane" title="Mostrar ou ocultar página original do PDF">📄 PDF Lado a Lado</button>
+
+          <div class="page-nav">
+            <button id="btnPrevPage" title="Página anterior">‹</button>
+            <span id="pageIndicator" style="font-size: 0.88rem; font-weight: 600;">Pág. 1 / 1</span>
+            <button id="btnNextPage" title="Próxima página">›</button>
+          </div>
+
+          <button class="btn-pill" id="btnNewFile">Trocar PDF</button>
+        </div>
+      </div>
+
+      <div class="split-layout" id="splitLayout">
+        <!-- Painel Esquerdo: Página Visual do PDF -->
+        <div class="pane-card pdf-pane">
+          <div class="pane-header">
+            <span>📑 Página Original</span>
+            <div class="zoom-controls">
+              <button class="zoom-btn" id="btnZoomOut" title="Diminuir zoom">-</button>
+              <span id="zoomLabel" style="font-size: 0.78rem; min-width: 38px; text-align: center;">100%</span>
+              <button class="zoom-btn" id="btnZoomIn" title="Aumentar zoom">+</button>
+            </div>
+          </div>
+          <div class="pdf-canvas-container" id="pdfCanvasContainer">
+            <canvas id="pdfCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Painel Direito: Texto Acompanhado -->
+        <div class="pane-card">
+          <div class="pane-header">
+            <span>🎧 Leitura Interativa (toque em qualquer frase)</span>
+          </div>
+          <div class="reader-scroll-area" id="readerContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player -->
+  <div class="player-bar" id="playerBar">
+    <div class="player-main">
+      <div class="controls-group">
+        <button class="btn-circle" id="btnPrevSentence" title="Frase anterior">⏮</button>
+        <button class="btn-play" id="btnPlayPause" title="Ouvir / Pausar">▶</button>
+        <button class="btn-circle" id="btnStop" title="Parar leitura">⏹</button>
+        <button class="btn-circle" id="btnNextSentence" title="Próxima frase">⏭</button>
+
+        <div class="equalizer" id="equalizer">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="voice-settings">
+        <select class="select-styled" id="voiceSelect" title="Escolher voz"></select>
+        <button class="btn-voice-help" id="btnVoiceHelp" title="Como deixar a voz natural no iPad">🎙️ Voz Natural</button>
+
+        <div class="slider-box">
+          <span>Vel:</span>
+          <input type="range" id="rateSlider" min="0.6" max="2.0" step="0.1" value="1.0" />
+          <span id="rateValue">1.0x</span>
+        </div>
+
+        <div class="slider-box">
+          <span>Tom:</span>
+          <input type="range" id="pitchSlider" min="0.7" max="1.3" step="0.05" value="1.0" />
+          <span id="pitchValue">1.0</span>
+        </div>
+
+        <label class="auto-advance-label">
+          <input type="checkbox" id="autoAdvance" checked />
+          Auto-página
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Respirar -->
+  <div class="modal-overlay" id="breatheModal">
+    <div class="modal-card">
+      <h3 style="font-family: 'Playfair Display', serif; font-size: 1.5rem; margin-bottom: 6px;">Pausa para Respirar 🌸</h3>
+      <p style="font-size: 0.9rem; color: var(--text-secondary);">Descanse os olhos por alguns segundos. Inspire quando o círculo crescer e expire quando diminuir.</p>
+      <div class="breathe-circle" id="breatheText">Inspire...</div>
+      <button class="btn-primary" id="btnCloseBreathe">Voltar aos estudos</button>
+    </div>
+  </div>
+
+  <!-- Modal Ajuda Voz Natural no iPad -->
+  <div class="modal-overlay" id="voiceHelpModal">
+    <div class="modal-card">
+      <h3 style="font-family: 'Playfair Display', serif; font-size: 1.45rem; margin-bottom: 6px;">Deixar a voz super natural 🎙️</h3>
+      <p style="font-size: 0.86rem; color: var(--text-secondary);">O iPad tem vozes humanas gratuitas (<em>Aprimoradas</em>), mas elas vêm desativadas de fábrica. Para ativar em 30 segundos:</p>
+      <ol class="steps-list">
+        <li>Abra os <strong>Ajustes</strong> do iPad.</li>
+        <li>Vá em <strong>Acessibilidade</strong> &gt; <strong>Conteúdo Falado</strong>.</li>
+        <li>Toque em <strong>Vozes</strong> &gt; <strong>Português (Brasil)</strong>.</li>
+        <li>Baixe a <strong>Luciana (Aprimorada)</strong> ou <strong>Felipe (Aprimorado)</strong>.</li>
+        <li>Volte aqui e atualize a página — ela será selecionada automaticamente! ✨</li>
+      </ol>
+      <button class="btn-primary" id="btnCloseVoiceHelp">Entendi!</button>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const quotes = [
+      "Um passo de cada vez, uma página de cada vez. Você está indo muito bem! ✨",
+      "Todo esforço de hoje está construindo o seu futuro brilhante. 🌸",
+      "Respire fundo, mantenha a calma e confie na sua capacidade. 💜",
+      "Você é capaz de conquistar tudo aquilo a que se dedica. 🌷",
+      "Estudar com carinho transforma o aprendizado em algo leve. ✨"
+    ];
+
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 0;
+    let sentences = [];
+    let currentSentenceIndex = 0;
+    let isPlaying = false;
+    let isPaused = false;
+    let voices = [];
+    let fontSize = 18;
+    let isSerif = true;
+    let pdfScale = 1.25;
+    let showPdfPane = true;
+    let currentUtterance = null;
+
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const btnSelectFile = document.getElementById('btnSelectFile');
+    const readerWrapper = document.getElementById('readerWrapper');
+    const readerContent = document.getElementById('readerContent');
+    const pdfCanvas = document.getElementById('pdfCanvas');
+    const pdfCtx = pdfCanvas.getContext('2d');
+    const docTitle = document.getElementById('docTitle');
+    const docMeta = document.getElementById('docMeta');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const playerBar = document.getElementById('playerBar');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const equalizer = document.getElementById('equalizer');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const rateSlider = document.getElementById('rateSlider');
+    const rateValue = document.getElementById('rateValue');
+    const pitchSlider = document.getElementById('pitchSlider');
+    const pitchValue = document.getElementById('pitchValue');
+    const autoAdvance = document.getElementById('autoAdvance');
+
+    // Partículas suaves
+    const sparklesContainer = document.getElementById('sparkles');
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      const size = Math.random() * 12 + 6;
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.animationDuration = (Math.random() * 14 + 10) + 's';
+      s.style.animationDelay = (Math.random() * 10) + 's';
+      sparklesContainer.appendChild(s);
+    }
+
+    // Ranking de naturalidade das vozes em português
+    function scoreVoice(voice) {
+      const name = voice.name.toLowerCase();
+      const lang = voice.lang.toLowerCase();
+      let score = 0;
+
+      if (lang.includes('pt-br')) score += 50;
+      else if (lang.includes('pt')) score += 20;
+
+      // Vozes neurais / aprimoradas (iOS/iPadOS, Edge, Chrome)
+      if (name.includes('enhanced') || name.includes('aprimorada') || name.includes('aprimorado')) score += 100;
+      if (name.includes('premium') || name.includes('neural') || name.includes('natural')) score += 95;
+      if (name.includes('online')) score += 70;
+      if (name.includes('google')) score += 60;
+      if (name.includes('francisca') || name.includes('thalita') || name.includes('antonio')) score += 80;
+      if (name.includes('luciana') || name.includes('felipe') || name.includes('fernanda')) score += 45;
+
+      // Penaliza vozes robóticas clássicas
+      if (name.includes('compact') || name.includes('espeak') || name.includes('fred') || name.includes('eloquence')) score -= 60;
+
+      return score;
+    }
+
+    function loadVoices() {
+      voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+      voiceSelect.innerHTML = '';
+
+      const ptVoices = voices.filter(v => v.lang.toLowerCase().includes('pt'));
+      const listToUse = ptVoices.length > 0 ? [...ptVoices] : [...voices];
+
+      // Ordena da voz mais natural para a mais básica
+      listToUse.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+      listToUse.forEach((voice, idx) => {
+        const option = document.createElement('option');
+        option.value = voices.indexOf(voice);
+        const isHighQuality = scoreVoice(voice) >= 110;
+        option.textContent = `${isHighQuality ? '⭐ ' : ''}${voice.name}`;
+        if (idx === 0) option.selected = true;
+        voiceSelect.appendChild(option);
+      });
+    }
+
+    if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    loadVoices();
+    setTimeout(loadVoices, 500);
+    setTimeout(loadVoices, 1500);
+
+    // Limpeza de texto extraído de PDF para soar natural na fala
+    function prepareTextForSpeech(text) {
+      return text
+        // Junta palavras quebradas por hífen no fim da linha (ex: "cons- tituição" -> "constituição")
+        .replace(/([a-zA-ZÀ-ÿ])-\s+([a-zA-ZÀ-ÿ])/g, '$1$2')
+        // Expande abreviações jurídicas e acadêmicas comuns para leitura fluida
+        .replace(/Art\.\s*/gi, 'Artigo ')
+        .replace(/Arts\.\s*/gi, 'Artigos ')
+        .replace(/Inc\.\s*/gi, 'Inciso ')
+        .replace(/Par\.\s*/gi, 'Parágrafo ')
+        .replace(/§§\s*/g, 'Parágrafos ')
+        .replace(/§\s*/g, 'Parágrafo ')
+        .replace(/Dr\.\s*/g, 'Doutor ')
+        .replace(/Dra\.\s*/g, 'Doutora ')
+        .replace(/Prof\.\s*/g, 'Professor ')
+        .replace(/Profa\.\s*/g, 'Professora ')
+        .replace(/Sr\.\s*/g, 'Senhor ')
+        .replace(/Sra\.\s*/g, 'Senhora ')
+        .replace(/pág\.\s*/gi, 'página ')
+        .replace(/fls\.\s*/gi, 'folhas ')
+        .replace(/cf\.\s*/gi, 'conforme ')
+        .replace(/ex\.\s*/gi, 'exemplo ')
+        .replace(/etc\./gi, 'etcétera')
+        // Suaviza barras e excesso de pontuação
+        .replace(/\s*\/\s*/g, ' ou ')
+        .replace(/\.{2,}/g, '.')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // Upload eventos
+    btnSelectFile.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+    uploadZone.addEventListener('click', () => fileInput.click());
+    document.getElementById('btnNewFile').addEventListener('click', () => {
+      stopSpeech();
+      fileInput.click();
+    });
+
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handleFile(e.target.files[0]);
+    });
+
+    async function handleFile(file) {
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        alert('Por favor, selecione um arquivo em PDF.');
+        return;
+      }
+      stopSpeech();
+      docTitle.textContent = file.name;
+      const arrayBuffer = await file.arrayBuffer();
+      pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      totalPages = pdfDoc.numPages;
+      currentPage = 1;
+
+      uploadZone.style.display = 'none';
+      readerWrapper.classList.add('active');
+      playerBar.classList.add('active');
+
+      await renderPage(currentPage);
+    }
+
+    async function renderPdfVisual(page) {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const viewport = page.getViewport({ scale: pdfScale });
+      pdfCanvas.width = viewport.width * pixelRatio;
+      pdfCanvas.height = viewport.height * pixelRatio;
+      pdfCanvas.style.width = viewport.width + 'px';
+      pdfCanvas.style.height = viewport.height + 'px';
+
+      const renderContext = {
+        canvasContext: pdfCtx,
+        viewport: viewport,
+        transform: pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null
+      };
+      await page.render(renderContext).promise;
+    }
+
+    async function renderPage(pageNum, autoPlayAfter = false) {
+      stopSpeech();
+      pageIndicator.textContent = `Pág. ${pageNum} / ${totalPages}`;
+      document.getElementById('btnPrevPage').disabled = pageNum <= 1;
+      document.getElementById('btnNextPage').disabled = pageNum >= totalPages;
+      document.getElementById('quoteBanner').textContent = `"${quotes[(pageNum - 1) % quotes.length]}"`;
+
+      const page = await pdfDoc.getPage(pageNum);
+      await renderPdfVisual(page);
+
+      const textContent = await page.getTextContent();
+      const rawText = textContent.items.map(item => item.str).join(' ')
+        .replace(/([a-zA-ZÀ-ÿ])-\s+([a-zA-ZÀ-ÿ])/g, '$1$2')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const words = rawText ? rawText.split(' ').length : 0;
+      const minutes = Math.max(1, Math.round(words / 180));
+      docMeta.textContent = `${words} palavras • ~${minutes} min de leitura`;
+
+      readerContent.innerHTML = '';
+      sentences = [];
+      currentSentenceIndex = 0;
+
+      if (!rawText) {
+        readerContent.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Esta página parece ser uma imagem escaneada sem texto selecionável.</p>';
+        return;
+      }
+
+      const matches = rawText.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [rawText];
+      matches.forEach((text) => {
+        const cleanDisplay = text.trim();
+        if (!cleanDisplay) return;
+        const span = document.createElement('span');
+        span.className = 'sentence';
+        span.textContent = cleanDisplay + ' ';
+        span.dataset.index = sentences.length;
+        span.addEventListener('click', () => {
+          currentSentenceIndex = Number(span.dataset.index);
+          speakFromCurrent();
+        });
+        readerContent.appendChild(span);
+        sentences.push({
+          displayText: cleanDisplay,
+          speechText: prepareTextForSpeech(cleanDisplay),
+          element: span
+        });
+      });
+
+      if (autoPlayAfter && sentences.length > 0) {
+        speakFromCurrent();
+      }
+    }
+
+    function highlightSentence(index) {
+      document.querySelectorAll('.sentence').forEach(el => el.classList.remove('active'));
+      if (sentences[index]) {
+        const el = sentences[index].element;
+        el.classList.add('active');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function speakFromCurrent() {
+      window.speechSynthesis.cancel();
+      if (currentSentenceIndex >= sentences.length) {
+        if (autoAdvance.checked && currentPage < totalPages) {
+          currentPage++;
+          renderPage(currentPage, true);
+        } else {
+          stopSpeech();
+        }
+        return;
+      }
+
+      isPlaying = true;
+      isPaused = false;
+      updatePlayerUI();
+      highlightSentence(currentSentenceIndex);
+
+      currentUtterance = new SpeechSynthesisUtterance(sentences[currentSentenceIndex].speechText);
+      const selectedVoiceIndex = voiceSelect.value;
+      if (voices[selectedVoiceIndex]) {
+        currentUtterance.voice = voices[selectedVoiceIndex];
+      } else {
+        currentUtterance.lang = 'pt-BR';
+      }
+      currentUtterance.rate = parseFloat(rateSlider.value);
+      currentUtterance.pitch = parseFloat(pitchSlider.value);
+
+      currentUtterance.onend = () => {
+        if (isPlaying && !isPaused) {
+          currentSentenceIndex++;
+          speakFromCurrent();
+        }
+      };
+
+      currentUtterance.onerror = () => {
+        isPlaying = false;
+        updatePlayerUI();
+      };
+
+      window.speechSynthesis.speak(currentUtterance);
+    }
+
+    function stopSpeech() {
+      isPlaying = false;
+      isPaused = false;
+      window.speechSynthesis.cancel();
+      document.querySelectorAll('.sentence').forEach(el => el.classList.remove('active'));
+      updatePlayerUI();
+    }
+
+    function updatePlayerUI() {
+      if (isPlaying && !isPaused) {
+        btnPlayPause.textContent = '⏸';
+        equalizer.classList.add('playing');
+      } else {
+        btnPlayPause.textContent = '▶';
+        equalizer.classList.remove('playing');
+      }
+    }
+
+    btnPlayPause.addEventListener('click', () => {
+      if (sentences.length === 0) return;
+      if (!isPlaying) {
+        speakFromCurrent();
+      } else if (isPaused) {
+        speakFromCurrent();
+      } else {
+        isPaused = true;
+        window.speechSynthesis.cancel();
+        updatePlayerUI();
+      }
+    });
+
+    document.getElementById('btnStop').addEventListener('click', stopSpeech);
+
+    document.getElementById('btnPrevSentence').addEventListener('click', () => {
+      if (sentences.length === 0) return;
+      currentSentenceIndex = Math.max(0, currentSentenceIndex - 1);
+      speakFromCurrent();
+    });
+
+    document.getElementById('btnNextSentence').addEventListener('click', () => {
+      if (sentences.length === 0) return;
+      currentSentenceIndex = Math.min(sentences.length - 1, currentSentenceIndex + 1);
+      speakFromCurrent();
+    });
+
+    document.getElementById('btnPrevPage').addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderPage(currentPage);
+      }
+    });
+
+    document.getElementById('btnNextPage').addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderPage(currentPage);
+      }
+    });
+
+    document.getElementById('btnZoomIn').addEventListener('click', async () => {
+      if (!pdfDoc) return;
+      pdfScale = Math.min(2.5, pdfScale + 0.2);
+      document.getElementById('zoomLabel').textContent = Math.round((pdfScale / 1.25) * 100) + '%';
+      const page = await pdfDoc.getPage(currentPage);
+      await renderPdfVisual(page);
+    });
+
+    document.getElementById('btnZoomOut').addEventListener('click', async () => {
+      if (!pdfDoc) return;
+      pdfScale = Math.max(0.65, pdfScale - 0.2);
+      document.getElementById('zoomLabel').textContent = Math.round((pdfScale / 1.25) * 100) + '%';
+      const page = await pdfDoc.getPage(currentPage);
+      await renderPdfVisual(page);
+    });
+
+    const btnTogglePdfPane = document.getElementById('btnTogglePdfPane');
+    const splitLayout = document.getElementById('splitLayout');
+    btnTogglePdfPane.addEventListener('click', () => {
+      showPdfPane = !showPdfPane;
+      splitLayout.classList.toggle('single-view', !showPdfPane);
+      btnTogglePdfPane.classList.toggle('active-toggle', showPdfPane);
+    });
+
+    rateSlider.addEventListener('input', () => {
+      rateValue.textContent = parseFloat(rateSlider.value).toFixed(1) + 'x';
+      if (isPlaying && !isPaused) speakFromCurrent();
+    });
+
+    pitchSlider.addEventListener('input', () => {
+      pitchValue.textContent = parseFloat(pitchSlider.value).toFixed(2);
+      if (isPlaying && !isPaused) speakFromCurrent();
+    });
+
+    voiceSelect.addEventListener('change', () => {
+      if (isPlaying && !isPaused) speakFromCurrent();
+    });
+
+    const btnTheme = document.getElementById('btnTheme');
+    btnTheme.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      btnTheme.textContent = document.body.classList.contains('dark-mode')
+        ? '☀️ Rosé'
+        : '🌙 Noite';
+    });
+
+    document.getElementById('btnFontIncrease').addEventListener('click', () => {
+      fontSize = Math.min(28, fontSize + 2);
+      document.documentElement.style.setProperty('--font-size', fontSize + 'px');
+    });
+
+    document.getElementById('btnFontDecrease').addEventListener('click', () => {
+      fontSize = Math.max(14, fontSize - 2);
+      document.documentElement.style.setProperty('--font-size', fontSize + 'px');
+    });
+
+    document.getElementById('btnFontToggle').addEventListener('click', () => {
+      isSerif = !isSerif;
+      document.documentElement.style.setProperty(
+        '--font-reader',
+        isSerif ? "'Lora', Georgia, serif" : "'Plus Jakarta Sans', -apple-system, sans-serif"
+      );
+    });
+
+    // Modal Respirar
+    const breatheModal = document.getElementById('breatheModal');
+    const breatheText = document.getElementById('breatheText');
+    let breatheInterval = null;
+
+    document.getElementById('btnBreathe').addEventListener('click', () => {
+      if (isPlaying && !isPaused) {
+        isPaused = true;
+        window.speechSynthesis.cancel();
+        updatePlayerUI();
+      }
+      breatheModal.classList.add('open');
+      let inhale = true;
+      breatheText.textContent = 'Inspire...';
+      breatheInterval = setInterval(() => {
+        inhale = !inhale;
+        breatheText.textContent = inhale ? 'Inspire...' : 'Expire...';
+      }, 4000);
+    });
+
+    document.getElementById('btnCloseBreathe').addEventListener('click', () => {
+      breatheModal.classList.remove('open');
+      clearInterval(breatheInterval);
+    });
+
+    // Modal Ajuda Voz Natural
+    const voiceHelpModal = document.getElementById('voiceHelpModal');
+    document.getElementById('btnVoiceHelp').addEventListener('click', () => {
+      voiceHelpModal.classList.add('open');
+    });
+    document.getElementById('btnCloseVoiceHelp').addEventListener('click', () => {
+      voiceHelpModal.classList.remove('open');
+    });
+  </script>
+</body>
+</html>
